@@ -77,22 +77,18 @@ const Hero = () => {
         preload="auto"
       />
 
-      {/* ── Cinematic Orbea Vignette & Gradient Overlays ── */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-black/40 z-10 pointer-events-none" />
       <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/20 to-transparent z-10 pointer-events-none" />
 
-      {/* ── Main Banner Content: Bottom-Left Aligned (Exact Orbea Screenshot Layout) ── */}
       <div className="relative z-20 flex flex-col items-start text-left px-6 sm:px-10 md:px-16 lg:px-20 pb-16 sm:pb-20 md:pb-24 w-full max-w-4xl">
-        {/* Main Headline - Stacked Bold (Matches "The Yes Machine") */}
+
         <motion.h1
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold text-white tracking-[-0.03em] leading-[0.95] drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)]"
+          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white tracking-[-0.03em] leading-[0.95] drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)]"
         >
-          {label("The Precision", "Cetakan")}
-          <br />
-          {label("Printing", "Berkualiti")}
+          {label("Custom printing for businesses and events", "Cetakan khas untuk perniagaan dan acara")}
         </motion.h1>
 
         {/* Sub-headline Narrative */}
@@ -103,12 +99,11 @@ const Hero = () => {
           className="text-sm sm:text-base md:text-lg text-neutral-200/90 max-w-xl font-normal leading-relaxed mt-4 md:mt-5 drop-shadow-sm"
         >
           {label(
-            "Unlock your brand's potential. Direct factory printing, bespoke packaging & signs with 48-hour delivery across Malaysia.",
-            "Buka potensi jenama anda. Percetakan kilang terus, pembungkusan khas & papan tanda dengan penghantaran 48 jam ke seluruh Malaysia."
+            "Order banners, stickers, business cards and custom packaging, with delivery across Malaysia.",
+            "Tempah sepanduk, pelekat, kad perniagaan dan pembungkusan khas dengan penghantaran ke seluruh Malaysia."
           )}
         </motion.p>
 
-        {/* Orbea Pill CTA Action Buttons (Matches "Discover Wild LT" & "Customise yours") */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -117,15 +112,15 @@ const Hero = () => {
         >
           <button
             onClick={() => router.push("/home/shop")}
-            className="inline-flex items-center justify-center px-7 sm:px-8 py-3.5 sm:py-4 bg-brand-highlight text-[#171717] font-semibold text-xs sm:text-sm tracking-normal rounded-full hover:bg-[#f4b400] dark:hover:bg-[#ffc52e] hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-lg cursor-pointer"
+            className="inline-flex items-center justify-center px-7 sm:px-8 py-3.5 sm:py-4 bg-brand-highlight text-[#171717] font-semibold text-xs sm:text-sm tracking-normal rounded-full hover:bg-[#f4b400] dark:hover:bg-[#ffc52e] transition-colors duration-200 shadow-lg cursor-pointer"
           >
-            {label("Discover Products", "Beli Sekarang")}
+            {label("Browse products", "Lihat produk")}
           </button>
           <button
-            onClick={() => router.push("/home/shop")}
-            className="inline-flex items-center justify-center px-7 sm:px-8 py-3.5 sm:py-4 bg-black/40 backdrop-blur-md border border-white/30 text-white font-semibold text-xs sm:text-sm tracking-normal rounded-full hover:bg-white/20 hover:border-white/60 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-lg cursor-pointer"
+            onClick={() => router.push("/home/contact")}
+            className="inline-flex items-center justify-center px-7 sm:px-8 py-3.5 sm:py-4 bg-black/40 backdrop-blur-md border border-white/30 text-white font-semibold text-xs sm:text-sm tracking-normal rounded-full hover:bg-white/20 hover:border-white/60 transition-colors duration-200 shadow-lg cursor-pointer"
           >
-            {label("Customise yours", "Tempahan khas")}
+            {label("Contact us", "Hubungi kami")}
           </button>
         </motion.div>
       </div>
@@ -154,7 +149,7 @@ const Hero = () => {
         aria-label="Scroll to discover content"
         className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 text-white/60 hover:text-white transition-colors duration-200 cursor-pointer"
       >
-        <ChevronDown size={20} className="animate-bounce opacity-70" />
+        <ChevronDown size={20} className="opacity-70" />
       </button>
     </section>
   );
