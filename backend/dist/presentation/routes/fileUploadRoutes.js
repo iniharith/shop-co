@@ -46,6 +46,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.clearFolderGroupCache = void 0;
+const fileContentDisposition_1 = require("../../shared/utils/fileContentDisposition");
 const TrashItem_1 = require("../../domain/entities/TrashItem");
 const trash_1 = require("../../shared/utils/trash");
 const taskId_1 = require("../../shared/utils/taskId");
@@ -1611,7 +1612,6 @@ router.get('/s/:slug/files/:id/content', (0, express_async_handler_1.default)((r
     }
     const download = req.query.download === 'true';
     const disposition = download ? 'attachment' : 'inline';
-    const safeName = file.originalName.replace(/"/g, '\\"');
     res.setHeader('Cache-Control', 'private, max-age=300');
     try {
         if (file.path.includes('amazonaws.com')) {
@@ -1623,7 +1623,7 @@ router.get('/s/:slug/files/:id/content', (0, express_async_handler_1.default)((r
             const command = new GetObjectCommand({
                 Bucket: S3_BUCKET_NAME,
                 Key: decodeURIComponent(rawKey),
-                ResponseContentDisposition: `${disposition}; filename="${safeName}"`,
+                ResponseContentDisposition: (0, fileContentDisposition_1.fileContentDisposition)(disposition, file.originalName),
                 ResponseContentType: file.mimetype || 'application/octet-stream',
             });
             const signedUrl = yield getSignedUrl(s3Client, command, { expiresIn: 300 });
@@ -1633,7 +1633,7 @@ router.get('/s/:slug/files/:id/content', (0, express_async_handler_1.default)((r
         const response = yield fetch(file.path);
         if (!response.ok)
             throw new Error('Failed to fetch file');
-        res.setHeader('Content-Disposition', `${disposition}; filename="${safeName}"`);
+        res.setHeader('Content-Disposition', (0, fileContentDisposition_1.fileContentDisposition)(disposition, file.originalName));
         res.setHeader('Content-Type', file.mimetype || response.headers.get('content-type') || 'application/octet-stream');
         if (!response.body)
             throw new Error('File response has no body');
@@ -1729,7 +1729,7 @@ router.get('/proxy-download', (0, express_async_handler_1.default)((req, res) =>
             const commandParams = {
                 Bucket: S3_BUCKET_NAME,
                 Key: key,
-                ResponseContentDisposition: `${disposition}; filename="${fileName.replace(/"/g, '\\"')}"`
+                ResponseContentDisposition: (0, fileContentDisposition_1.fileContentDisposition)(disposition, fileName),
             };
             if (req.query.inline === 'true' && fileName.toLowerCase().endsWith('.pdf')) {
                 commandParams.ResponseContentType = 'application/pdf';
@@ -1741,7 +1741,7 @@ router.get('/proxy-download', (0, express_async_handler_1.default)((req, res) =>
                 const s3Response = yield fetch(signedUrl);
                 if (!s3Response.ok)
                     throw new Error("Failed to fetch from S3");
-                res.setHeader('Content-Disposition', `${disposition}; filename="${fileName.replace(/"/g, '\\"')}"`);
+                res.setHeader('Content-Disposition', (0, fileContentDisposition_1.fileContentDisposition)(disposition, fileName));
                 let contentType = s3Response.headers.get('content-type') || 'application/octet-stream';
                 if (req.query.inline === 'true' && fileName.toLowerCase().endsWith('.pdf')) {
                     contentType = 'application/pdf';
@@ -1763,7 +1763,7 @@ router.get('/proxy-download', (0, express_async_handler_1.default)((req, res) =>
         const response = yield fetch(fileUrl);
         if (!response.ok)
             throw new Error("Failed to fetch from URL");
-        res.setHeader('Content-Disposition', `attachment; filename="${fileName.replace(/"/g, '\\"')}"`);
+        res.setHeader('Content-Disposition', (0, fileContentDisposition_1.fileContentDisposition)("attachment", fileName));
         const contentType = response.headers.get('content-type') || 'application/octet-stream';
         res.setHeader('Content-Type', contentType);
         if (response.body) {
@@ -1816,11 +1816,11 @@ router.get('/:id/download', (0, express_async_handler_1.default)((req, res) => _
             const { GetObjectCommand } = require('@aws-sdk/client-s3');
             const { s3Client, S3_BUCKET_NAME } = require('../../infrastructure/config/s3');
             const urlObj = new URL(file.path);
-            const key = urlObj.pathname.startsWith('/') ? urlObj.pathname.substring(1) : urlObj.pathname;
+            const key = decodeURIComponent(urlObj.pathname.replace(/^\//, ''));
             const command = new GetObjectCommand({
                 Bucket: S3_BUCKET_NAME,
                 Key: key,
-                ResponseContentDisposition: `attachment; filename="${file.originalName.replace(/"/g, '\\"')}"`
+                ResponseContentDisposition: (0, fileContentDisposition_1.fileContentDisposition)("attachment", file.originalName),
             });
             const signedUrl = yield getSignedUrl(s3Client, command, { expiresIn: 3600 });
             res.redirect(signedUrl);
@@ -1830,7 +1830,7 @@ router.get('/:id/download', (0, express_async_handler_1.default)((req, res) => _
         const response = yield fetch(file.path);
         if (!response.ok)
             throw new Error("Failed to fetch from URL");
-        res.setHeader('Content-Disposition', `attachment; filename="${file.originalName.replace(/"/g, '\\"')}"`);
+        res.setHeader("Content-Disposition", (0, fileContentDisposition_1.fileContentDisposition)("attachment", file.originalName));
         res.setHeader('Content-Type', file.mimetype || 'application/octet-stream');
         if (response.body) {
             // Node 18+ fetch body is a web readable stream. We need to pipe it.
@@ -1864,11 +1864,10 @@ router.get('/:id/preview', (0, express_async_handler_1.default)((req, res) => __
             const { GetObjectCommand } = require('@aws-sdk/client-s3');
             const url = new URL(previewPath);
             const key = decodeURIComponent(url.pathname.replace(/^\//, ''));
-            const safeName = file.originalName.replace(/["\\\r\n]/g, '_');
             const command = new GetObjectCommand({
                 Bucket: s3_1.S3_BUCKET_NAME,
                 Key: key,
-                ResponseContentDisposition: `inline; filename="${safeName}"`,
+                ResponseContentDisposition: (0, fileContentDisposition_1.fileContentDisposition)("inline", file.originalName),
             });
             res.redirect(yield getSignedUrl(s3_1.s3Client, command, { expiresIn: 3600 }));
             return;
