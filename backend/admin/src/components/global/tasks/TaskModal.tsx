@@ -3,7 +3,6 @@
  * Kampungcetak ®
  */
 "use client";
-import DraftPreflight from "./DraftPreflight";
 import TaskDescriptionHistory from "./TaskDescriptionHistory";
 import { isTaskId } from "@/utils/taskId";
 import { confirmUploadAction } from "@/utils/duplicateUpload";
@@ -1563,7 +1562,6 @@ function TaskModalContent({ task, isOpen, onClose }: TaskModalProps) {
                     )}
                   </div>
                   
-                  <DraftPreflight key={task._id} task={fullTask} files={combinedFiles} />
                   {combinedFiles.length === 0 && uploadingFiles.length === 0 ? (
                     <div className="p-4 border border-dashed border-border/60 rounded-xl bg-muted/20 text-center text-xs text-muted-foreground">
                       No files attached to this task yet. Upload files below or click Share Link to send an upload portal link to the customer.
