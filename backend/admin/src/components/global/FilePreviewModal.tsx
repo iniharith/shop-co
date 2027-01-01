@@ -1,6 +1,6 @@
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { useEffect, useCallback, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogClose } from "@/components/ui/dialog";
-import { X, ExternalLink, Download, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { X, ExternalLink, Download, ChevronLeft, ChevronRight, Check, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -22,6 +22,8 @@ const FILE_TAGS = [
   { value: 'awb', label: 'AWB', dot: 'bg-red-500' },
 ];
 
+const fitView = { scale: 1, x: 0, y: 0 };
+
 export const FilePreviewModal = ({ 
   isOpen, 
   onClose, 
@@ -40,9 +42,45 @@ export const FilePreviewModal = ({
   const { data: session } = useSession();
   const fileName = file?.originalName || file?.name || '';
   const isImage = !!(file?.mimetype?.includes('image') || fileName.match(/\.(jpg|jpeg|png|gif|webp|heic|heif|tiff?|bmp|avif)$/i));
+  const [view, setView] = useState(fitView);
+  const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const annotations = useImageAnnotationSession(file?._id || file?.id, session?.user?.token || '', {
     id: (session?.user as any)?.id || '', name: session?.user?.name || 'User',
   }, isOpen && isImage, file?._annotationEditorId);
+
+  const resetView = useCallback(() => {
+    drag.current = null;
+    setDragging(false);
+    setView(fitView);
+  }, []);
+
+  useEffect(resetView, [resetView, isOpen, file?._id, file?.id, file?.path, file?.url]);
+
+  const zoom = useCallback((factor: number, x = 0, y = 0) => {
+    setView(current => {
+      const scale = Math.min(8, Math.max(1, current.scale * factor));
+      if (scale === 1) return fitView;
+      const ratio = scale / current.scale;
+      return { scale, x: x + (current.x - x) * ratio, y: y + (current.y - y) * ratio };
+    });
+  }, []);
+
+  useEffect(() => {
+    const element = viewport;
+    if (!isOpen || !isImage || !element) return;
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      if (!event.deltaY) return;
+      const bounds = element.getBoundingClientRect();
+      zoom(event.deltaY < 0 ? 1.15 : 1 / 1.15,
+        event.clientX - bounds.left - bounds.width / 2,
+        event.clientY - bounds.top - bounds.height / 2);
+    };
+    element.addEventListener('wheel', handleWheel, { passive: false });
+    return () => element.removeEventListener('wheel', handleWheel);
+  }, [isOpen, isImage, viewport, zoom]);
 
   useEffect(() => {
     setCurrentTag(file?.tag || null);
@@ -101,6 +139,17 @@ export const FilePreviewModal = ({
           </DialogTitle>
                 <DialogDescription className="sr-only">Dialog Content</DialogDescription>
           <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
+            {isImage && <div className="flex items-center" role="group" aria-label="Image zoom">
+              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Zoom out" title="Zoom out" disabled={view.scale <= 1} onClick={() => zoom(1 / 1.25)}>
+                <ZoomOut className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" className="h-8 tabular-nums" aria-label="Fit image to preview" title="Fit image to preview" onClick={resetView}>
+                {Math.round(view.scale * 100)}%
+              </Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Zoom in" title="Zoom in" disabled={view.scale >= 8} onClick={() => zoom(1.25)}>
+                <ZoomIn className="h-4 w-4" />
+              </Button>
+            </div>}
             {isImage && <AnnotationHeader session={annotations} />}
             <Button variant="ghost" size="icon" className="text-white hover:bg-white/20 h-8 w-8" onClick={() => window.open(fileUrl, "_blank")} title="Open in new tab">
               <ExternalLink className="w-4 h-4" />
@@ -159,10 +208,36 @@ export const FilePreviewModal = ({
           )}
 
           {isImage ? (
-            <AnnotatedImage src={proxyUrl} alt={fileName} session={annotations} />
+            <div ref={setViewport} className="relative h-full w-full overflow-hidden"
+              style={{ touchAction: view.scale > 1 && !annotations.editing ? 'none' : undefined,
+                cursor: dragging ? 'grabbing' : view.scale > 1 && !annotations.editing ? 'grab' : undefined }}
+              onPointerDown={event => {
+                if (event.button !== 0 || view.scale <= 1 || annotations.editing || drag.current) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+                setDragging(true);
+              }}
+              onPointerMove={event => {
+                const pointer = drag.current;
+                if (!pointer || pointer.id !== event.pointerId) return;
+                const dx = event.clientX - pointer.x;
+                const dy = event.clientY - pointer.y;
+                drag.current = { id: pointer.id, x: event.clientX, y: event.clientY };
+                setView(current => ({ ...current, x: current.x + dx, y: current.y + dy }));
+              }}
+              onLostPointerCapture={event => {
+                if (drag.current?.id !== event.pointerId) return;
+                drag.current = null;
+                setDragging(false);
+              }}
+              onDragStart={event => event.preventDefault()}>
+              <div className="h-full w-full" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
+                <AnnotatedImage src={proxyUrl} alt={fileName} session={annotations} />
+              </div>
+            </div>
           ) : isPdf ? (
             <iframe 
-              src={proxyUrl} 
+              src={proxyUrl.replace('#toolbar=0', '')}
               className="w-full h-full border-none bg-white rounded-md"
               title={fileName}
             />
